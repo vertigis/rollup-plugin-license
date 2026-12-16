@@ -28,7 +28,6 @@ import {mkdirp} from 'mkdirp';
 import _ from 'lodash';
 import moment from 'moment';
 import MagicString from 'magic-string';
-import glob from 'glob';
 import packageNameRegex from 'package-name-regex';
 
 import {Dependency} from './dependency.js';
@@ -195,11 +194,8 @@ class LicensePlugin {
           pkg = pkgJson;
 
           // Read license file, if it exists.
-          const cwd = this._cwd || process.cwd();
-          const absolutePath = path.join(dir, '[lL][iI][cC][eE][nN][cCsS][eE]*');
-          const relativeToCwd = path.relative(cwd, absolutePath);
-          const licenseFile = this._findGlob(relativeToCwd, cwd).find((file) => (
-            fs.existsSync(file) && fs.lstatSync(file).isFile()
+          const licenseFile = this._findLicenseFiles(dir).find((file) => (
+            this._isFile(file)
           ));
 
           if (licenseFile) {
@@ -365,17 +361,56 @@ class LicensePlugin {
   }
 
   /**
-   * Find given file, matching given pattern.
+   * Check that the given path is a file, following symbolic links (as created by pnpm or
+   * workspaces for instance).
    *
-   * @param {string} pattern Pattern to look for.
-   * @param {string} cwd Working directory.
-   * @returns {*} All match.
+   * @param {string} file Path to check.
+   * @returns {boolean} `true` if the path resolves to a regular file, `false` otherwise.
    * @private
    */
-  _findGlob(pattern, cwd) {
-    return glob.sync(pattern, {
-      cwd,
+  _isFile(file) {
+    try {
+      return fs.statSync(file).isFile();
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /**
+   * Find license files (`LICENSE`, `LICENCE`, `LICENSE.md`, ...) in the given directory.
+   *
+   * Well-known names (`LICENSE`, `LICENCE`, with an optional `.md` or `.txt` extension) come first,
+   * followed by any other name starting with `license` or `licence`. Each group is sorted by name
+   * using a locale-independent comparison, so the result is deterministic.
+   *
+   * @param {string} dir Directory to search.
+   * @returns {string[]} Absolute paths of the matching entries, in order of preference.
+   * @private
+   */
+  _findLicenseFiles(dir) {
+    let names;
+    try {
+      names = fs.readdirSync(dir);
+    } catch (e) {
+      if (e.code !== 'ENOENT') {
+        this.debug(`unable to read directory ${dir} to find license files: ${e.message}`);
+      }
+      return [];
+    }
+
+    const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+    const isWellKnown = (name) => /^licen[cs]e(\.(md|txt))?$/i.test(name);
+    const matches = names.filter((name) => /^licen[cs]e/i.test(name));
+    matches.sort((a, b) => {
+      const wellKnownA = isWellKnown(a);
+      const wellKnownB = isWellKnown(b);
+      if (wellKnownA !== wellKnownB) {
+        return wellKnownA ? -1 : 1;
+      }
+      return compare(a, b);
     });
+
+    return matches.map((name) => path.join(dir, name));
   }
 
   /**

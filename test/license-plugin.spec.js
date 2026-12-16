@@ -191,6 +191,117 @@ describe('LicensePlugin', () => {
       });
     });
 
+    it('should load pkg including license text from LICENCE file', () => {
+      const id = path.join(__dirname, 'fixtures', 'fake-package-11', 'src', 'index.js');
+
+      plugin.scanDependency(id);
+
+      expect(addDependency).toHaveBeenCalled();
+      expect(plugin._dependencies).toEqual({
+        'fake-package': Object.assign(fakePackage, {
+          licenseText: 'LICENCE file',
+        }),
+      });
+    });
+
+    it('should load pkg including license text from the first license file when several match', () => {
+      const id = path.join(__dirname, 'fixtures', 'fake-package-12', 'src', 'index.js');
+
+      plugin.scanDependency(id);
+
+      expect(addDependency).toHaveBeenCalled();
+      expect(plugin._dependencies).toEqual({
+        'fake-package': Object.assign(fakePackage, {
+          licenseText: 'LICENSE file',
+        }),
+      });
+    });
+
+    it('should return all license files of a directory sorted by name', () => {
+      const dir = path.join(__dirname, 'fixtures', 'fake-package-12');
+
+      expect(plugin._findLicenseFiles(dir)).toEqual([
+        path.join(dir, 'LICENSE'),
+        path.join(dir, 'LICENSE.md'),
+      ]);
+    });
+
+    it('should return no license files when the directory cannot be read', () => {
+      const dir = path.join(__dirname, 'fixtures', 'does-not-exist');
+
+      expect(plugin._findLicenseFiles(dir)).toEqual([]);
+    });
+
+    it('should find license files regardless of case', () => {
+      const dir = path.join(tmpDir.name, 'case');
+      fs.mkdirSync(dir);
+      fs.writeFileSync(path.join(dir, 'license'), 'lower');
+      fs.writeFileSync(path.join(dir, 'Licence.txt'), 'mixed');
+      fs.writeFileSync(path.join(dir, 'README.md'), 'readme');
+
+      expect(plugin._findLicenseFiles(dir)).toEqual([
+        path.join(dir, 'Licence.txt'),
+        path.join(dir, 'license'),
+      ]);
+    });
+
+    it('should find license files in a directory containing glob metacharacters', () => {
+      const dir = path.join(tmpDir.name, 'pkg[1] (beta) *');
+      fs.mkdirSync(dir);
+      fs.writeFileSync(path.join(dir, 'LICENSE'), 'text');
+
+      expect(plugin._findLicenseFiles(dir)).toEqual([path.join(dir, 'LICENSE')]);
+    });
+
+    it('should prefer well-known license file names over other names', () => {
+      const dir = path.join(tmpDir.name, 'prefer');
+      fs.mkdirSync(dir);
+      fs.writeFileSync(path.join(dir, 'LICENSE.md'), 'text');
+      fs.writeFileSync(path.join(dir, 'LICENSE-MIT'), 'mit');
+      fs.writeFileSync(path.join(dir, 'license-header.js'), 'code');
+
+      expect(plugin._findLicenseFiles(dir)).toEqual([
+        path.join(dir, 'LICENSE.md'),
+        path.join(dir, 'LICENSE-MIT'),
+        path.join(dir, 'license-header.js'),
+      ]);
+    });
+
+    it('should follow symbolic links to license files', () => {
+      const dir = path.join(tmpDir.name, 'symlink');
+      fs.mkdirSync(dir);
+      const target = path.join(tmpDir.name, 'shared-license.txt');
+      fs.writeFileSync(target, 'shared text');
+      fs.symlinkSync(target, path.join(dir, 'LICENSE'));
+
+      expect(plugin._isFile(path.join(dir, 'LICENSE'))).toBe(true);
+    });
+
+    it('should not report broken symbolic links or directories as files', () => {
+      const dir = path.join(tmpDir.name, 'broken');
+      fs.mkdirSync(dir);
+      fs.symlinkSync(path.join(tmpDir.name, 'missing'), path.join(dir, 'LICENSE'));
+
+      expect(plugin._isFile(path.join(dir, 'LICENSE'))).toBe(false);
+      expect(plugin._isFile(dir)).toBe(false);
+    });
+
+    it('should log a debug message when the directory cannot be read for another reason than being missing', () => {
+      const file = path.join(tmpDir.name, 'not-a-directory');
+      fs.writeFileSync(file, 'text');
+      const debug = spyOn(plugin, 'debug');
+
+      expect(plugin._findLicenseFiles(file)).toEqual([]);
+      expect(debug).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not log when the directory does not exist', () => {
+      const debug = spyOn(plugin, 'debug');
+
+      plugin._findLicenseFiles(path.join(tmpDir.name, 'missing'));
+      expect(debug).not.toHaveBeenCalled();
+    });
+
     it('should load pkg and do not fail with license directory', () => {
       const id = path.join(__dirname, 'fixtures', 'fake-package-9', 'src', 'index.js');
 
