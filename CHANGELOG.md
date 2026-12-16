@@ -1,3 +1,25 @@
+## 2.9.2 (2026-04-06)
+
+* fix: update readme ([7bf41ce](https://github.com/vertigis/rollup-plugin-license/commit/7bf41ce))
+
+## 2.9.1 (2026-04-02)
+
+* update lodash (#7) ([3f4f773](https://github.com/vertigis/rollup-plugin-license/commit/3f4f773))
+
+## 2.9.0 (2024-04-30)
+
+* feat: Change version (#6) ([1f51765](https://github.com/vertigis/rollup-plugin-license/commit/1f51765))
+* Remove dry run flag.  Bump checkout action version. (#5) ([6f2e3f0](https://github.com/vertigis/rollup-plugin-license/commit/6f2e3f0))
+* chore: Fixing Release (#4) ([b9027b9](https://github.com/vertigis/rollup-plugin-license/commit/b9027b9))
+* chore: Add public build (#3) ([2d49458](https://github.com/vertigis/rollup-plugin-license/commit/2d49458))
+
+## 2.8.1 (2024-02-14)
+
+* update repo url ([dd3c32d](https://github.com/vertigis/rollup-plugin-license/commit/dd3c32d))
+* Fix broken tests ([db76e6c](https://github.com/vertigis/rollup-plugin-license/commit/db76e6c))
+* Update package name ([bc41358](https://github.com/vertigis/rollup-plugin-license/commit/bc41358))
+* Add exclude config ([da3a71a](https://github.com/vertigis/rollup-plugin-license/commit/da3a71a))
+
 ## 2.8.0 (2022-05-28)
 
 * release: prepare next release ([30d3496](https://github.com/mjeanroy/rollup-plugin-license/commit/30d3496))
