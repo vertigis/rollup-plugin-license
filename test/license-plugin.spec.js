@@ -191,6 +191,47 @@ describe('LicensePlugin', () => {
       });
     });
 
+    it('should load pkg including license text from LICENCE file', () => {
+      const id = path.join(__dirname, 'fixtures', 'fake-package-11', 'src', 'index.js');
+
+      plugin.scanDependency(id);
+
+      expect(addDependency).toHaveBeenCalled();
+      expect(plugin._dependencies).toEqual({
+        'fake-package': Object.assign(fakePackage, {
+          licenseText: 'LICENCE file',
+        }),
+      });
+    });
+
+    it('should load pkg including license text from the first license file when several match', () => {
+      const id = path.join(__dirname, 'fixtures', 'fake-package-12', 'src', 'index.js');
+
+      plugin.scanDependency(id);
+
+      expect(addDependency).toHaveBeenCalled();
+      expect(plugin._dependencies).toEqual({
+        'fake-package': Object.assign(fakePackage, {
+          licenseText: 'LICENSE file',
+        }),
+      });
+    });
+
+    it('should return all license files of a directory sorted by name', () => {
+      const dir = path.join(__dirname, 'fixtures', 'fake-package-12');
+
+      expect(plugin._findLicenseFiles(dir)).toEqual([
+        path.join(dir, 'LICENSE'),
+        path.join(dir, 'LICENSE.md'),
+      ]);
+    });
+
+    it('should return no license files when the directory cannot be read', () => {
+      const dir = path.join(__dirname, 'fixtures', 'does-not-exist');
+
+      expect(plugin._findLicenseFiles(dir)).toEqual([]);
+    });
+
     it('should load pkg and do not fail with license directory', () => {
       const id = path.join(__dirname, 'fixtures', 'fake-package-9', 'src', 'index.js');
 
