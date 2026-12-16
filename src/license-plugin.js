@@ -28,7 +28,6 @@ import {mkdirp} from 'mkdirp';
 import _ from 'lodash';
 import moment from 'moment';
 import MagicString from 'magic-string';
-import glob from 'glob';
 import packageNameRegex from 'package-name-regex';
 
 import {Dependency} from './dependency.js';
@@ -195,10 +194,7 @@ class LicensePlugin {
           pkg = pkgJson;
 
           // Read license file, if it exists.
-          const cwd = this._cwd || process.cwd();
-          const absolutePath = path.join(dir, '[lL][iI][cC][eE][nN][cCsS][eE]*');
-          const relativeToCwd = path.relative(cwd, absolutePath);
-          const licenseFile = this._findGlob(relativeToCwd, cwd).find((file) => (
+          const licenseFile = this._findLicenseFiles(dir).find((file) => (
             fs.existsSync(file) && fs.lstatSync(file).isFile()
           ));
 
@@ -365,17 +361,23 @@ class LicensePlugin {
   }
 
   /**
-   * Find given file, matching given pattern.
+   * Find license files (`LICENSE`, `LICENCE`, `LICENSE.md`, ...) in the given directory.
    *
-   * @param {string} pattern Pattern to look for.
-   * @param {string} cwd Working directory.
-   * @returns {*} All match.
+   * @param {string} dir Directory to search.
+   * @returns {string[]} Absolute paths of the matching entries, sorted by name.
    * @private
    */
-  _findGlob(pattern, cwd) {
-    return glob.sync(pattern, {
-      cwd,
-    });
+  _findLicenseFiles(dir) {
+    let names;
+    try {
+      names = fs.readdirSync(dir);
+    } catch (e) {
+      return [];
+    }
+
+    const matches = names.filter((name) => /^licen[cs]e/i.test(name));
+    matches.sort((a, b) => a.localeCompare(b));
+    return matches.map((name) => path.join(dir, name));
   }
 
   /**
