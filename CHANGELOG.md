@@ -1,3 +1,7 @@
+## 2.9.3 (2026-12-16)
+
+* fix: remove glob dependency to resolve GHSA-c6wh-w8c3-cv3g ([66d6b20](https://github.com/vertigis/rollup-plugin-license/commit/66d6b20))
+
 ## 2.9.2 (2026-04-06)
 
 * fix: update readme ([7bf41ce](https://github.com/vertigis/rollup-plugin-license/commit/7bf41ce))
